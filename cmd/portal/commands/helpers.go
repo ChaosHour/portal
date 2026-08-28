@@ -18,6 +18,11 @@ const (
 	- ...
 	`
 	tuiStyleFlagDesc = "Style of the tui (rich|raw)"
+	passwordFlagDesc = `Static password to use instead of a randomly generated one. Must be one or more
+lowercase alphanumeric words separated by dashes (e.g. "my-secret-pass"). The
+rendezvous server still prefixes it with a session id, so the full password
+typed on the receiving end will look like "1-my-secret-pass". Can also be set
+via the "password" key in the config file.`
 )
 
 func setupLoggingFromViper(cmd string) (*os.File, error) {

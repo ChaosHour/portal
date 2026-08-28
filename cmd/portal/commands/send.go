@@ -9,6 +9,7 @@ import (
 	"github.com/SpatiumPortae/portal/cmd/portal/config"
 	sender_ui "github.com/SpatiumPortae/portal/cmd/portal/tui/sender"
 	"github.com/SpatiumPortae/portal/internal/file"
+	"github.com/SpatiumPortae/portal/internal/password"
 	"github.com/SpatiumPortae/portal/internal/portal"
 	"github.com/SpatiumPortae/portal/internal/semver"
 	"github.com/spf13/cobra"
@@ -29,6 +30,12 @@ func Send(version string) *cobra.Command {
 			}
 			if err := viper.BindPFlag("tui_style", cmd.Flags().Lookup("tui-style")); err != nil {
 				return fmt.Errorf("binding tui-style flag: %w", err)
+			}
+			if err := viper.BindPFlag("password", cmd.Flags().Lookup("password")); err != nil {
+				return fmt.Errorf("binding password flag: %w", err)
+			}
+			if pwd := viper.GetString("password"); pwd != "" && !password.IsValidStatic(pwd) {
+				return fmt.Errorf("invalid --password %q: must be lowercase alphanumeric words separated by dashes", pwd)
 			}
 			return nil
 
@@ -58,6 +65,7 @@ func Send(version string) *cobra.Command {
 	}
 	sendCmd.Flags().StringP("relay", "r", "", relayFlagDesc)
 	sendCmd.Flags().StringP("tui-style", "s", "", tuiStyleFlagDesc)
+	sendCmd.Flags().StringP("password", "p", "", passwordFlagDesc)
 	return sendCmd
 }
 
@@ -70,6 +78,9 @@ func handleSendCommand(version string, fileNames []string) error {
 	// Conditionally add option to sender ui
 	if err == nil {
 		opts = append(opts, sender_ui.WithVersion(ver))
+	}
+	if pwd := viper.GetString("password"); pwd != "" {
+		opts = append(opts, sender_ui.WithStaticPassword(pwd))
 	}
 	relayAddr := viper.GetString("relay")
 	sender := sender_ui.New(fileNames, relayAddr, opts...)
@@ -111,6 +122,7 @@ func handleSendCommandRaw(version string, filenames []string) error {
 	defer file.RemoveTemporaryFiles(file.SEND_TEMP_FILE_NAME_PREFIX)
 	cnf := portal.Config{
 		RendezvousAddr: relayAddr,
+		StaticPassword: viper.GetString("password"),
 	}
 	password, err, errC := portal.Send(ctx, payload, size, &cnf)
 	if err != nil {

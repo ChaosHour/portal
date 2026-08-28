@@ -15,6 +15,10 @@ import (
 
 const Length = 3
 
+// staticPasswordPattern matches the user-supplied portion of a static password:
+// one or more lowercase alphanumeric segments joined by dashes.
+var staticPasswordPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
 // GeneratePassword generates a random password prefixed with the supplied id.
 func Generate(id int) (string, error) {
 	var words []string
@@ -35,8 +39,24 @@ func Generate(id int) (string, error) {
 	return formatPassword(id, words), nil
 }
 
+// GenerateStatic prefixes the supplied static password with the given id, instead
+// of generating random words. The id still comes from the rendezvous server so that
+// concurrent transfers never collide, but the secret portion stays whatever the user chose.
+func GenerateStatic(id int, staticPassword string) (string, error) {
+	if !IsValidStatic(staticPassword) {
+		return "", fmt.Errorf("invalid static password %q: must be lowercase alphanumeric words separated by dashes", staticPassword)
+	}
+	return fmt.Sprintf("%d-%s", id, staticPassword), nil
+}
+
+// IsValidStatic reports whether s is a valid user-supplied static password,
+// i.e. the part of the password that comes after the id prefix.
+func IsValidStatic(s string) bool {
+	return staticPasswordPattern.MatchString(s)
+}
+
 func IsValid(passStr string) bool {
-	re := regexp.MustCompile(`^\d+-[a-z]+-[a-z]+-[a-z]+$`)
+	re := regexp.MustCompile(`^\d+-[a-z0-9]+(-[a-z0-9]+)*$`)
 	return re.MatchString(passStr)
 }
 
