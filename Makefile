@@ -1,5 +1,6 @@
 .PHONY: serve lint test test-e2e build-wasm image
 
+PORTAL_VERSION ?= v0.0.0
 LINKER_FLAGS = '-s -X main.version=${PORTAL_VERSION}'
 
 lint:

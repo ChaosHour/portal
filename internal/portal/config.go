@@ -15,6 +15,7 @@ var defaultConfig = Config{
 // Config specifes a config for the portal module.
 type Config struct {
 	RendezvousAddr string `json:"RendezvousAddr,omitempty"`
+	StaticPassword string `json:"StaticPassword,omitempty"`
 }
 
 // MergeConfigReader merges the config from the reader

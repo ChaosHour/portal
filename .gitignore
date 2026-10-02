@@ -36,3 +36,7 @@
 .DS_Store
 dist/
 .vscode
+
+# personal/work scratch directories - never commit
+/d2/
+/work2me/

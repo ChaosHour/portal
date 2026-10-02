@@ -18,8 +18,10 @@ import (
 const MAX_CHUNK_BYTES = 1e6
 const MAX_SEND_CHUNKS = 2e8
 
-// ConnectRendezvous creates a connection with the rendezvous server and acquires a password associated with the connection
-func ConnectRendezvous(ctx context.Context, addr string) (conn.Rendezvous, string, error) {
+// ConnectRendezvous creates a connection with the rendezvous server and acquires a password associated with the connection.
+// If staticPassword is non-empty, it is used as the secret portion of the password (prefixed with the id assigned by the
+// rendezvous server) instead of generating random words.
+func ConnectRendezvous(ctx context.Context, addr string, staticPassword string) (conn.Rendezvous, string, error) {
 	ws, _, err := websocket.Dial(context.Background(), fmt.Sprintf("ws://%s/establish-sender", addr), nil)
 	if err != nil {
 		return conn.Rendezvous{}, "", err
@@ -31,7 +33,12 @@ func ConnectRendezvous(ctx context.Context, addr string) (conn.Rendezvous, strin
 	if err != nil {
 		return conn.Rendezvous{}, "", err
 	}
-	pass, err := password.Generate(msg.Payload.ID)
+	var pass string
+	if staticPassword != "" {
+		pass, err = password.GenerateStatic(msg.Payload.ID, staticPassword)
+	} else {
+		pass, err = password.Generate(msg.Payload.ID)
+	}
 	if err != nil {
 		return conn.Rendezvous{}, "", err
 	}

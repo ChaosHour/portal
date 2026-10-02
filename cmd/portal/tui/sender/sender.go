@@ -69,6 +69,15 @@ func WithVersion(version semver.Version) Option {
 	}
 }
 
+// WithStaticPassword configures the sender to use a fixed secret portion of the
+// password (still prefixed with the id assigned by the rendezvous server) instead
+// of generating random words.
+func WithStaticPassword(staticPassword string) Option {
+	return func(m *model) {
+		m.staticPassword = staticPassword
+	}
+}
+
 type model struct {
 	state        tuiState      // defaults to 0 (showPassword)
 	transferType transfer.Type // defaults to 0 (Unknown)
@@ -78,6 +87,7 @@ type model struct {
 	msgs chan interface{}
 
 	rendezvousAddr string
+	staticPassword string
 
 	password         string
 	fileNames        []string
@@ -122,7 +132,7 @@ func (m model) Init() tea.Cmd {
 	if m.version != nil {
 		versionCmd = tui.VersionCmd(m.ctx, m.rendezvousAddr)
 	}
-	return tea.Sequence(versionCmd, tea.Batch(m.spinner.Tick, readFilesCmd(m.fileNames), connectCmd(m.ctx, m.rendezvousAddr)))
+	return tea.Sequence(versionCmd, tea.Batch(m.spinner.Tick, readFilesCmd(m.fileNames), connectCmd(m.ctx, m.rendezvousAddr, m.staticPassword)))
 }
 
 // ------------------------------------------------------- Update ------------------------------------------------------
@@ -347,9 +357,9 @@ func (m model) View() string {
 // ------------------------------------------------------ Commands -----------------------------------------------------
 
 // connectCmd command that connects to the rendezvous server.
-func connectCmd(ctx context.Context, addr string) tea.Cmd {
+func connectCmd(ctx context.Context, addr string, staticPassword string) tea.Cmd {
 	return func() tea.Msg {
-		rc, password, err := sender.ConnectRendezvous(ctx, addr)
+		rc, password, err := sender.ConnectRendezvous(ctx, addr, staticPassword)
 		if err != nil {
 			return tui.ErrorMsg(err)
 		}

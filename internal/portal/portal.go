@@ -16,7 +16,7 @@ import (
 func Send(ctx context.Context, payload io.Reader, payloadSize int64, config *Config) (string, error, chan error) {
 	merged := MergeConfig(defaultConfig, config)
 	errC := make(chan error, 1) // buffer channel as to not block send.
-	rc, password, err := sender.ConnectRendezvous(ctx, merged.RendezvousAddr)
+	rc, password, err := sender.ConnectRendezvous(ctx, merged.RendezvousAddr, merged.StaticPassword)
 	if err != nil {
 		return "", err, nil
 	}
